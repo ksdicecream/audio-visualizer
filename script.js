@@ -2,11 +2,25 @@ const file = document.getElementById("file"); // file updater
 const audio = document.getElementById("audio"); // you play audio through this
 const canvas = document.getElementById("canvas"); // the tag we draw our visualizer to
 const ctx = canvas.getContext("2d"); // allows us to draw to the canvas
+const demo = document.getElementById("demo");
 
 file.onchange = () => { // makes the function run whenever you upload a file
     if(!file.files.length) return; // only run if a file was selected
 
     audio.src = URL.createObjectURL(file.files[0]); // turn your audio into usable data for your script
+};
+
+demo.onclick = () => {
+    if (audio.paused) {
+        if (!audio.src.endsWith("cool_song.wav")) {
+            audio.src = "cool_song.wav";
+        }
+        audio.play();
+        demo.textContent = "Pause Demo";
+    } else {
+        audio.pause();
+        demo.textContent = "Play Demo";
+    }
 };
 
 let audioCtx; // lets us interact with the browser's audio
@@ -36,21 +50,31 @@ audio.onplay = () => { // upon playing the song
 
 function draw() { // define a function called 'draw'
     analyzer.getByteFrequencyData(data);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height); // clear any other rectangles
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = 150;
+    const barWidth = 5;
 
-    const barWidth = canvas.width / data.length; // define a bar width
+    for (let i = 0; i < data.length; i++) {
+        const angle = (i / data.length) * Math.PI * 2;
+        const barHeight = (data[i] / 255) * 100;
 
-    for (let i = 0; i < data.length; i++) { // loop through all frequencies in our data
-        const height = (data[i] / 255) * canvas.height;
+        const x1 = centerX + Math.cos(angle) * (radius - barHeight / 2);
+        const y1 = centerY + Math.sin(angle) * (radius - barHeight / 2);
+        const x2 = centerX + Math.cos(angle) * (radius + barHeight / 2);
+        const y2 = centerY + Math.sin(angle) * (radius + barHeight / 2);
 
-        ctx.fillStyle = `hsl(${height / data.length * 360 + 5}, 80%, 60%)`;
-        ctx.fillRect(
-            i * barWidth,
-            canvas.height - height,
-            barWidth - 1,
-            height
-        ); // create one bar!
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.strokeStyle = `hsl(${data[i] / 255 * 360}, 80%, 60%)`;
+        ctx.lineWidth = barWidth;
+        ctx.stroke();
     }
 
     requestAnimationFrame(draw);
